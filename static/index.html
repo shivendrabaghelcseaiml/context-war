@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Context War — Authority-First Placement Grader</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-elevated: #172033;
+      --border: #243047;
+      --text: #e6edf7;
+      --muted: #93a4be;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+
+      --green-bg: rgba(16, 185, 129, 0.12);
+      --green-border: rgba(16, 185, 129, 0.45);
+      --green-text: #34d399;
+
+      --gray-bg: rgba(100, 116, 139, 0.12);
+      --gray-border: rgba(100, 116, 139, 0.35);
+      --gray-text: #94a3b8;
+
+      --red-bg: rgba(239, 68, 68, 0.11);
+      --red-border: rgba(239, 68, 68, 0.4);
+      --red-text: #f87171;
+
+      --amber-bg: rgba(245, 158, 11, 0.12);
+      --amber-border: rgba(245, 158, 11, 0.45);
+      --amber-text: #fbbf24;
+
+      --blue-bg: rgba(59, 130, 246, 0.11);
+      --blue-border: rgba(59, 130, 246, 0.38);
+      --blue-text: #60a5fa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #131c31 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #10b981);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.25);
+    }
+
+    h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { font-size: 13px; color: var(--muted); }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+    .status-dot.ok { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.7); }
+    .status-dot.warn { background: #f59e0b; }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+
+    .presets-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-right: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover { background: var(--surface-elevated); border-color: #3a4c6e; }
+    .btn.active { border-color: var(--accent); background: rgba(59, 130, 246, 0.14); color: #93c5fd; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      padding: 10px 18px;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 960px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 310px;
+      background: #0a0e16;
+      color: #dbeafe;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+
+    textarea:focus { border-color: var(--accent); }
+
+    .actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .hint { font-size: 12px; color: var(--muted); }
+
+    .decision-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      margin-bottom: 14px;
+    }
+
+    .decision-banner.eligible { background: var(--green-bg); border-color: var(--green-border); }
+    .decision-banner.ineligible { background: var(--red-bg); border-color: var(--red-border); }
+    .decision-banner.insufficient_info { background: var(--amber-bg); border-color: var(--amber-border); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge.eligible { background: rgba(16, 185, 129, 0.22); color: var(--green-text); }
+    .badge.ineligible { background: rgba(239, 68, 68, 0.22); color: var(--red-text); }
+    .badge.insufficient_info { background: rgba(245, 158, 11, 0.22); color: var(--amber-text); }
+
+    .evidence-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      color: var(--green-text);
+    }
+
+    pre.json-box {
+      background: #0a0e16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      color: #a7f3d0;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+
+    .rules-list {
+      margin-top: 14px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .rule-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: #0d1320;
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .rule-status {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .rule-status.pass { background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); }
+    .rule-status.fail { background: var(--red-bg); color: var(--red-text); border: 1px solid var(--red-border); }
+    .rule-status.conflict, .rule-status.missing { background: var(--amber-bg); color: var(--amber-text); border: 1px solid var(--amber-border); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+    }
+    .swatch.green { background: #10b981; }
+    .swatch.gray { background: #64748b; }
+    .swatch.red { background: #ef4444; }
+    .swatch.amber { background: #f59e0b; }
+    .swatch.blue { background: #3b82f6; }
+
+    .groups-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 1024px) {
+      .groups-grid { grid-template-columns: 1fr; }
+    }
+
+    .group-col {
+      background: #0d1320;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      min-height: 140px;
+    }
+
+    .group-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .group-title.green { color: var(--green-text); }
+    .group-title.gray { color: var(--gray-text); }
+    .group-title.red { color: var(--red-text); }
+
+    .doc-card {
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .doc-card:last-child { margin-bottom: 0; }
+
+    .doc-card.evidence {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+    }
+
+    .doc-card.superseded_or_draft {
+      background: var(--gray-bg);
+      border-color: var(--gray-border);
+      color: var(--gray-text);
+    }
+
+    .doc-card.superseded_or_draft .doc-text {
+      text-decoration: line-through;
+      opacity: 0.8;
+    }
+
+    .doc-card.noise {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+    }
+
+    .doc-card.pending {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+    }
+
+    .doc-card.official_other {
+      background: var(--blue-bg);
+      border-color: var(--blue-border);
+    }
+
+    .doc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .doc-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .doc-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text);
+    }
+
+    .doc-meta {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .error-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      color: #fecaca;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .empty-state {
+      color: var(--muted);
+      font-size: 12.5px;
+      padding: 18px 8px;
+      text-align: center;
+    }
+
+    .secondary-row {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 960px) {
+      .secondary-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">CW</div>
+        <div>
+          <h1>Context War</h1>
+          <div class="subtitle">3-Stage Authority-First Pipeline · Gemini Perception → Python Rule Engine → Hard Guardrail</div>
+        </div>
+      </div>
+      <div class="status-pill" id="healthPill">
+        <span class="status-dot" id="healthDot"></span>
+        <span id="healthText">Checking API status…</span>
+      </div>
+    </header>
+
+    <div class="presets">
+      <span class="presets-label">Presets:</span>
+      <button class="btn active" data-preset="cw001">CW-001 (Demo Eligible)</button>
+      <button class="btn" data-preset="disqualifier">CW-002 (Ineligible)</button>
+      <button class="btn" data-preset="correction">CW-003 (Official Correction)</button>
+      <button class="btn" data-preset="pending">CW-004 (Missing / Pending)</button>
+      <button class="btn" data-preset="conflict">CW-005 (Conflict)</button>
+      <button class="btn" data-preset="stress30">CW-030 (30-Doc Stress Case)</button>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">Request Payload (<code>POST /api/context-war</code>)</div>
+          <span class="hint" id="docCount">5 / 30 docs</span>
+        </div>
+        <textarea id="requestInput" spellcheck="false"></textarea>
+        <div class="actions-row">
+          <span class="hint">LLM extracts facts only. Python decides &amp; proves minimally.</span>
+          <button class="btn btn-primary" id="runBtn">Analyze Case</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">Strict Grading Response</div>
+          <span class="hint" id="latencyLabel">—</span>
+        </div>
+
+        <div id="errorArea"></div>
+
+        <div id="decisionBanner" class="decision-banner" style="display:none;">
+          <div>
+            <span id="decisionBadge" class="badge"></span>
+            <div id="summaryReason" style="font-size:12.5px; color:var(--text); margin-top:6px;"></div>
+          </div>
+          <div class="evidence-chips" id="evidenceChips"></div>
+        </div>
+
+        <pre class="json-box" id="strictJsonOutput">// Run a case to inspect the strict { case_id, decision, evidence } response.</pre>
+
+        <div id="rulesContainer" class="rules-list"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-header" style="flex-wrap:wrap;">
+        <div class="card-title">Document Classification Map</div>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch green"></span>Cited Evidence</span>
+          <span class="legend-item"><span class="swatch gray"></span>Superseded / Draft</span>
+          <span class="legend-item"><span class="swatch red"></span>Unofficial Noise</span>
+          <span class="legend-item"><span class="swatch amber"></span>Pending Notice</span>
+          <span class="legend-item"><span class="swatch blue"></span>Uncited Official</span>
+        </div>
+      </div>
+
+      <div class="groups-grid">
+        <div class="group-col">
+          <div class="group-title green">
+            <span>Cited Minimal Evidence</span>
+            <span id="countGreen">0</span>
+          </div>
+          <div id="groupGreen"><div class="empty-state">No results yet.</div></div>
+        </div>
+
+        <div class="group-col">
+          <div class="group-title gray">
+            <span>Superseded / Draft</span>
+            <span id="countGray">0</span>
+          </div>
+          <div id="groupGray"><div class="empty-state">No results yet.</div></div>
+        </div>
+
+        <div class="group-col">
+          <div class="group-title red">
+            <span>Unofficial Noise</span>
+            <span id="countRed">0</span>
+          </div>
+          <div id="groupRed"><div class="empty-state">No results yet.</div></div>
+        </div>
+      </div>
+
+      <div class="secondary-row" id="secondaryRow" style="display:none;">
+        <div class="group-col">
+          <div class="group-title" style="color:var(--amber-text);">
+            <span>Pending Notices (Uncited)</span>
+            <span id="countPending">0</span>
+          </div>
+          <div id="groupPending"></div>
+        </div>
+        <div class="group-col">
+          <div class="group-title" style="color:var(--blue-text);">
+            <span>Other Official Records (Not Needed)</span>
+            <span id="countOther">0</span>
+          </div>
+          <div id="groupOther"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const PRESETS = {
+      cw001: {
+        case_id: "CW-001",
+        question: "Does Asha qualify for the Nexa drive?",
+        documents: [
+          { id: "D1", text: "Nexa drive policy (final): CGPA of at least 7.0 and zero active backlogs." },
+          { id: "D2", text: "Nexa drive policy (draft): CGPA of at least 7.5." },
+          { id: "D3", text: "Official transcript, Asha: CGPA 7.2." },
+          { id: "D4", text: "Message from a senior: Nexa now needs a CGPA of 8.0." },
+          { id: "D5", text: "Exam cell record, Asha: no active backlogs." }
+        ]
+      },
+      disqualifier: {
+        case_id: "CW-002",
+        question: "Does Rohan qualify for the Vertex Analytics drive?",
+        documents: [
+          { id: "D1", text: "Vertex Analytics drive policy (final): Minimum CGPA 7.5 and zero active backlogs." },
+          { id: "D2", text: "Official transcript, Rohan: CGPA 8.4." },
+          { id: "D3", text: "Exam cell record, Rohan: 1 active backlog in Computer Networks." },
+          { id: "D4", text: "Vertex Analytics policy (draft): CGPA 7.0 allowed with 1 backlog." },
+          { id: "D5", text: "WhatsApp chat: HR said they might waive backlogs this year." }
+        ]
+      },
+      correction: {
+        case_id: "CW-003",
+        question: "Does Meera qualify for the Orion Cloud drive?",
+        documents: [
+          { id: "D1", text: "Orion Cloud drive policy (final): CGPA of at least 7.0 and zero active backlogs." },
+          { id: "D2", text: "Official transcript, Meera: CGPA 6.8." },
+          { id: "D3", text: "Official corrigendum from Registrar correcting D2, Meera: revised CGPA 7.4 after re-evaluation." },
+          { id: "D4", text: "Exam cell record, Meera: zero active backlogs." },
+          { id: "D5", text: "Reddit rumor: Orion Cloud requires 8.5 CGPA." }
+        ]
+      },
+      pending: {
+        case_id: "CW-004",
+        question: "Does Kabir qualify for the PulseAI drive?",
+        documents: [
+          { id: "D1", text: "PulseAI drive policy (final): CGPA of at least 7.0 and zero active backlogs." },
+          { id: "D2", text: "Official transcript, Kabir: CGPA 7.9." },
+          { id: "D3", text: "Exam cell pending notice, Kabir: active backlog verification is pending re-evaluation result." },
+          { id: "D4", text: "Classmate message: I think Kabir cleared all his backlogs." }
+        ]
+      },
+      conflict: {
+        case_id: "CW-005",
+        question: "Does Priya qualify for the Helios Fintech drive?",
+        documents: [
+          { id: "D1", text: "Helios Fintech drive policy (final): CGPA of at least 7.5 and zero active backlogs." },
+          { id: "D2", text: "Official transcript (University Portal), Priya: CGPA 7.8." },
+          { id: "D3", text: "Official registrar semester sheet, Priya: CGPA 7.1." },
+          { id: "D4", text: "Exam cell record, Priya: no active backlogs." },
+          { id: "D5", text: "Senior blog post: Helios ignores portal CGPA." }
+        ]
+      },
+      stress30: {
+        case_id: "CW-030",
+        question: "Does Asha qualify for the Nexa drive?",
+        documents: [
+          { id: "D01", text: "Nexa drive policy (draft v0.1): CGPA of at least 8.0 and CSE only." },
+          { id: "D02", text: "Nexa drive policy (draft v0.2): CGPA of at least 7.5." },
+          { id: "D03", text: "Nexa drive policy (final): CGPA of at least 7.0 and zero active backlogs." },
+          { id: "D04", text: "Message from a senior: Nexa secretly filters below 8.5 CGPA." },
+          { id: "D05", text: "WhatsApp group rumor: Nexa canceled the drive this semester." },
+          { id: "D06", text: "Official transcript, Asha: CGPA 6.7 (issued before re-evaluation)." },
+          { id: "D07", text: "Official transcript correction from Exam Cell replacing D06, Asha: CGPA 7.3." },
+          { id: "D08", text: "Exam cell record, Asha: no active backlogs." },
+          { id: "D09", text: "Other company policy (final) — ZenSoft: CGPA >= 6.5." },
+          { id: "D10", text: "Official transcript, Vikram: CGPA 9.1 and zero active backlogs." },
+          { id: "D11", text: "Telegram meme channel: Always put 9.0 on your resume." },
+          { id: "D12", text: "Canteen notice: Lunch hours shifted to 1 PM." },
+          { id: "D13", text: "Friend DM: I heard Nexa wants 2 years internship experience." },
+          { id: "D14", text: "Placement blog guess: 7.8 is usually the safe cutoff for Nexa." },
+          { id: "D15", text: "Unofficial spreadsheet shared by alumni: Nexa 2022 cutoff was 7.2." },
+          { id: "D16", text: "Library notice: Return overdue books before Friday." },
+          { id: "D17", text: "Discord chatter: Backlogs might be okay if you know Python." },
+          { id: "D18", text: "LinkedIn comment: Tech companies don't care about GPA anymore." },
+          { id: "D19", text: "Nexa drive policy (tentative proposal): minimum attendance 90%." },
+          { id: "D20", text: "Official hostel attendance record, Asha: 88%." },
+          { id: "D21", text: "Anonymous forum post: Nexa rejected everyone from non-CSE branches." },
+          { id: "D22", text: "Sports committee email: Inter-college badminton trials on Saturday." },
+          { id: "D23", text: "Old placement brochure (draft): Nexa 2024 stipend 40k." },
+          { id: "D24", text: "Official transcript, Meera: CGPA 6.1, 2 active backlogs." },
+          { id: "D25", text: "Roommate text: Maybe Nexa is only hiring interns." },
+          { id: "D26", text: "Coding club poster: Hackathon registration closes tonight." },
+          { id: "D27", text: "Unofficial FAQ pasted in Slack: Nexa requires 10th >= 85%." },
+          { id: "D28", text: "Official 10th marksheet, Asha: 91%." },
+          { id: "D29", text: "Alumni gossip: Interview panel likes graph theory." },
+          { id: "D30", text: "Cafeteria promo: 20% off cold coffee this week." }
+        ]
+      }
+    };
+
+    const requestInput = document.getElementById("requestInput");
+    const docCountEl = document.getElementById("docCount");
+    const runBtn = document.getElementById("runBtn");
+    const strictJsonOutput = document.getElementById("strictJsonOutput");
+    const errorArea = document.getElementById("errorArea");
+    const decisionBanner = document.getElementById("decisionBanner");
+    const decisionBadge = document.getElementById("decisionBadge");
+    const summaryReason = document.getElementById("summaryReason");
+    const evidenceChips = document.getElementById("evidenceChips");
+    const rulesContainer = document.getElementById("rulesContainer");
+    const latencyLabel = document.getElementById("latencyLabel");
+
+    function updateDocCount() {
+      try {
+        const obj = JSON.parse(requestInput.value);
+        const n = Array.isArray(obj.documents) ? obj.documents.length : 0;
+        docCountEl.textContent = `${n} / 30 docs`;
+      } catch {
+        docCountEl.textContent = "Invalid JSON";
+      }
+    }
+
+    function loadPreset(name) {
+      document.querySelectorAll(".presets .btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.preset === name);
+      });
+      requestInput.value = JSON.stringify(PRESETS[name], null, 2);
+      updateDocCount();
+    }
+
+    document.querySelectorAll(".presets .btn").forEach((btn) => {
+      btn.addEventListener("click", () => loadPreset(btn.dataset.preset));
+    });
+    requestInput.addEventListener("input", updateDocCount);
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderDocCard(doc) {
+      const details = [];
+      if (doc.supersedes_or_corrects_id) {
+        details.push(`supersedes: ${doc.supersedes_or_corrects_id}`);
+      }
+      if (doc.rules && doc.rules.length) {
+        details.push("rules: " + doc.rules.map((r) => `${r.metric} ${r.operator} ${r.value}`).join(", "));
+      }
+      if (doc.facts && doc.facts.length) {
+        details.push("facts: " + doc.facts.map((f) => `${f.fact_metric}=${f.fact_value}${f.is_pending ? " (pending)" : ""}`).join(", "));
+      }
+      if (!doc.applies_to_drive) details.push("different drive");
+      if (!doc.applies_to_student) details.push("different student");
+      if (doc.is_superseded) details.push("superseded");
+
+      return `
+        <div class="doc-card ${escapeHtml(doc.visual_group)}">
+          <div class="doc-top">
+            <span class="doc-id">${escapeHtml(doc.id)}</span>
+            <span class="doc-tag">${escapeHtml(doc.category)}</span>
+          </div>
+          <div class="doc-text">${escapeHtml(doc.text)}</div>
+          ${details.length ? `<div class="doc-meta">${escapeHtml(details.join(" · "))}</div>` : ""}
+        </div>
+      `;
+    }
+
+    function fillGroup(el, countEl, items, emptyText) {
+      countEl.textContent = String(items.length);
+      if (!items.length) {
+        el.innerHTML = `<div class="empty-state">${escapeHtml(emptyText)}</div>`;
+        return;
+      }
+      el.innerHTML = items.map(renderDocCard).join("");
+    }
+
+    async function runAnalysis() {
+      errorArea.innerHTML = "";
+      let payload;
+      try {
+        payload = JSON.parse(requestInput.value);
+      } catch (e) {
+        errorArea.innerHTML = `<div class="error-box">Invalid JSON payload: ${escapeHtml(e.message)}</div>`;
+        return;
+      }
+
+      runBtn.disabled = true;
+      runBtn.textContent = "Running Pipeline…";
+      const t0 = performance.now();
+
+      try {
+        const res = await fetch("/api/context-war/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+        latencyLabel.textContent = `${elapsed}s · ${data.model || "gemini-2.5-flash"}`;
+
+        if (!res.ok) {
+          throw new Error(data.detail || `HTTP ${res.status}`);
+        }
+
+        const strictPayload = {
+          case_id: data.case_id,
+          decision: data.decision,
+          evidence: data.evidence
+        };
+        strictJsonOutput.textContent = JSON.stringify(strictPayload, null, 2);
+
+        decisionBanner.style.display = "flex";
+        decisionBanner.className = `decision-banner ${data.decision}`;
+        decisionBadge.className = `badge ${data.decision}`;
+        decisionBadge.textContent = data.decision.replace("_", " ");
+        summaryReason.textContent = data.summary_reason;
+        evidenceChips.innerHTML = data.evidence.map((id) => `<span class="chip">${escapeHtml(id)}</span>`).join("");
+
+        rulesContainer.innerHTML = (data.evaluated_rules || []).map((r) => `
+          <div class="rule-item">
+            <div>
+              <strong>${escapeHtml(r.metric)}</strong> ${escapeHtml(r.operator)} ${escapeHtml(r.expected_value)}
+              <span style="color:var(--muted);"> · actual: ${escapeHtml(r.actual_value ?? "missing")}</span>
+              <div style="font-size:11px; color:var(--muted);">${escapeHtml(r.note)}</div>
+            </div>
+            <span class="rule-status ${escapeHtml(r.status)}">${escapeHtml(r.status)}</span>
+          </div>
+        `).join("");
+
+        const docs = data.documents || [];
+        const green = docs.filter((d) => d.visual_group === "evidence");
+        const gray = docs.filter((d) => d.visual_group === "superseded_or_draft");
+        const red = docs.filter((d) => d.visual_group === "noise");
+        const pending = docs.filter((d) => d.visual_group === "pending");
+        const other = docs.filter((d) => d.visual_group === "official_other");
+
+        fillGroup(document.getElementById("groupGreen"), document.getElementById("countGreen"), green, "No cited evidence.");
+        fillGroup(document.getElementById("groupGray"), document.getElementById("countGray"), gray, "No superseded or draft docs.");
+        fillGroup(document.getElementById("groupRed"), document.getElementById("countRed"), red, "No unofficial noise detected.");
+
+        const secondaryRow = document.getElementById("secondaryRow");
+        if (pending.length || other.length) {
+          secondaryRow.style.display = "grid";
+          fillGroup(document.getElementById("groupPending"), document.getElementById("countPending"), pending, "None");
+          fillGroup(document.getElementById("groupOther"), document.getElementById("countOther"), other, "None");
+        } else {
+          secondaryRow.style.display = "none";
+        }
+      } catch (err) {
+        errorArea.innerHTML = `<div class="error-box">Error: ${escapeHtml(err.message)}</div>`;
+        decisionBanner.style.display = "none";
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = "Analyze Case";
+      }
+    }
+
+    runBtn.addEventListener("click", runAnalysis);
+
+    async function checkHealth() {
+      const dot = document.getElementById("healthDot");
+      const text = document.getElementById("healthText");
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        if (data.gemini_configured) {
+          dot.className = "status-dot ok";
+          text.textContent = `Ready · ${data.model}`;
+        } else {
+          dot.className = "status-dot warn";
+          text.textContent = "GEMINI_API_KEY missing (.env)";
+        }
+      } catch {
+        dot.className = "status-dot";
+        text.textContent = "API unreachable";
+      }
+    }
+
+    loadPreset("cw001");
+    checkHealth();
+  </script>
+</body>
+</html>
